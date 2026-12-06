@@ -1,0 +1,1138 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: The Rust RFC Book\n"
+"POT-Creation-Date: 2026-12-06T15:31:52Z\n"
+"PO-Revision-Date: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: src/3983-bf16.md:1
+msgid "Feature Name: (`f16b`)"
+msgstr ""
+
+#: src/3983-bf16.md:2
+msgid "Start Date: (2026-07-15)"
+msgstr ""
+
+#: src/3983-bf16.md:3
+msgid ""
+"RFC PR: [rust-lang/rfcs#3983](https://github.com/rust-lang/rfcs/pull/3983)"
+msgstr ""
+
+#: src/3983-bf16.md:4
+msgid ""
+"Rust Issue: [rust-lang/rust#160630](https://github.com/rust-lang/rust/issues/"
+"160630)"
+msgstr ""
+
+#: src/3983-bf16.md:6
+msgid "Summary"
+msgstr ""
+
+#: src/3983-bf16.md:9
+msgid ""
+"Add a `f16b` type to `core::num` for the 16-bit **Brain Floating Point** "
+"format."
+msgstr ""
+
+#: src/3983-bf16.md:11
+msgid ""
+"Similar to the `f32` type, a `f16b` has a similar layout to the `f32`, "
+"keeping the same 1-bit sign and 8-bit exponent layout but only storing the "
+"top 7 fraction bits. Despite these similarities the `f16b` is not an "
+"IEEE-754 floating point format."
+msgstr ""
+
+#: src/3983-bf16.md:13
+msgid ""
+"The primary role of the `f16b` is representing bfloat16 values in memory, in "
+"APIs, in FFI signatures where the target ABI supports bfloat16, and as an "
+"element type for SIMD and matrix operations. It is expected to be uncommon "
+"for a `f16b` to be used as a general-purpose arithmetic type in the same way "
+"as `f32` or `f64`."
+msgstr ""
+
+#: src/3983-bf16.md:15
+msgid ""
+"Scalar operations, casts and such are _not_ proposed as part of this RFC. "
+"These are, however, considered a [future possibility](#future-"
+"possibilities), though initially the `f16b` type will only be meaningfully "
+"usable by SIMD intrinsics."
+msgstr ""
+
+#: src/3983-bf16.md:17
+msgid "Acknowledgements"
+msgstr ""
+
+#: src/3983-bf16.md:20
+msgid ""
+"Thanks to [Folkert de Vries](https://github.com/folkertdev), [Trevor Gross]"
+"(https://github.com/tgross35), [Tyler Mandry](https://github.com/tmandry), "
+"[Ralf Jung](https://github.com/RalfJung) and [Sayantan Chakraborty](https://"
+"github.com/sayantn) for providing early feedback on a draft of this RFC."
+msgstr ""
+
+#: src/3983-bf16.md:22
+msgid "Motivation"
+msgstr ""
+
+#: src/3983-bf16.md:25
+msgid ""
+"Increasingly the `f16b` type is found in [hardware, across architectures,]"
+"(#f16b-hardware-support) to support AI and machine learning workloads. "
+"Current and emerging instructions, for example x86_64's [`VADDBF16`](https://"
+"www.intel.com/content/www/us/en/content-details/919693/intel-advanced-vector-"
+"extensions-10-2-intel-avx10-2-architecture-specification.html), prove tricky "
+"to implement in stdarch without a `f16b` type. Rust today cannot name this "
+"type directly, so FFI signatures, SIMD element types, and codegen route "
+"around the gap with `u16` wrapper types using ad-hoc lowering rules, such as "
+"the `half` crate or `core::arch::x86::bf16` ([see Current Rust support]"
+"(#current-rust-support)). A driving motivation for a `f16b` type is to close "
+"that interop gap, in a similar spirit to [RFC 3892](https://github.com/rust-"
+"lang/rfcs/blob/master/text/3892-complex-numbers.md), which proposes "
+"`core::num::Complex` to match C99 `_Complex` at [the FFI boundary](https://"
+"github.com/rust-lang/rfcs/blob/master/text/3892-complex-"
+"numbers.md#motivation)."
+msgstr ""
+
+#: src/3983-bf16.md:27
+msgid ""
+"Beyond raw hardware support, `f16b` is already supported in the surrounding "
+"ecosystem. A `f16b` type is provided by [`stdfloat` in C++23](https://"
+"en.cppreference.com/cpp/types/floating-point) in C++23 as `std::bfloat16_t`, "
+"as a vendor extension in GCC and Clang with `__bf16`, and as a [first-class "
+"scalar type in LLVM IR](https://rocm.docs.amd.com/projects/llvm-project/en/"
+"latest/LLVM/llvm/html/LangRef.html#floating-point-types) (`bfloat`)."
+msgstr ""
+
+#: src/3983-bf16.md:29
+msgid ""
+"The essence of this RFC is to make SIMD intrinsics, in a similar fashion to "
+"the following, possible to define;"
+msgstr ""
+
+#: src/3983-bf16.md:32
+msgid "// Example Neon intrinsic that would be added to `std::arch::aarch64`\n"
+msgstr ""
+
+#: src/3983-bf16.md:36
+msgid "Guide-level explanation"
+msgstr ""
+
+#: src/3983-bf16.md:39
+msgid ""
+"`f16b` would be defined in `core::num` and re-exported in `std::num`, for "
+"example `use core::num::f16b` or `use std::num::f16b`."
+msgstr ""
+
+#: src/3983-bf16.md:40
+msgid ""
+"`f16b` will be Rust's only language-provided brain floating-point type. The "
+"existing `core::arch::x86::bf16` type will instead use `core::num::f16b` and "
+"be re-exported from `core::arch` as the `bf16` alias."
+msgstr ""
+
+#: src/3983-bf16.md:41
+msgid "`core::arch::x86::bf16`'s should use the `f16b`."
+msgstr ""
+
+#: src/3983-bf16.md:42
+msgid ""
+"There should only be one representation of a brain floating point type in "
+"Rust, namely the `f16b`."
+msgstr ""
+
+#: src/3983-bf16.md:43
+msgid ""
+"There would be no scalar arithmetic or casts defined on the `f16b` [see "
+"rationale](#omitting-scalar-arithmetic)."
+msgstr ""
+
+#: src/3983-bf16.md:45
+msgid "Defining vector types could be done as follows;"
+msgstr ""
+
+#: src/3983-bf16.md:49
+msgid "// etc...\n"
+msgstr ""
+
+#: src/3983-bf16.md:53
+msgid "Naming the 16-bit Brain floating-point `f16b`"
+msgstr ""
+
+#: src/3983-bf16.md:56
+msgid ""
+"The proposed name for the Brain Floating Point type is `f16b`, [see "
+"rationale for alternatives](#naming-f16b)."
+msgstr ""
+
+#: src/3983-bf16.md:58
+msgid "Reference-level explanation"
+msgstr ""
+
+#: src/3983-bf16.md:61
+msgid "The `core` crate would define a struct along the lines of;"
+msgstr ""
+
+#: src/3983-bf16.md:64
+msgid "\"f16b\""
+msgstr ""
+
+#: src/3983-bf16.md:68
+msgid "// Ensure that the size of this struct is `2`\n"
+msgstr ""
+
+#: src/3983-bf16.md:73
+msgid ""
+"Alternatively, some other compiler magic could map the struct to LLVM's "
+"`bfloat` type, the example above illustrates this through `#[lang = "
+"\"b16b\"]`. The struct has no constructor however it is proposed that it can "
+"be instantiated through the following methods;"
+msgstr ""
+
+#: src/3983-bf16.md:82
+msgid ""
+"Constructing a `f16b` can initially only be done through either "
+"`f16b::from_bits(...)` or vendor intrinsics."
+msgstr ""
+
+#: src/3983-bf16.md:85
+msgid "Implemented Traits"
+msgstr ""
+
+#: src/3983-bf16.md:88
+msgid ""
+"This list is not exhaustive, but is intended to be the bare minimum required "
+"to make the type reasonably user-friendly."
+msgstr ""
+
+#: src/3983-bf16.md:90
+msgid "`Default`, defaulting to `0x0`."
+msgstr ""
+
+#: src/3983-bf16.md:91
+msgid "`Copy`"
+msgstr ""
+
+#: src/3983-bf16.md:92
+msgid "`Clone`"
+msgstr ""
+
+#: src/3983-bf16.md:93
+msgid "`Debug`"
+msgstr ""
+
+#: src/3983-bf16.md:94
+msgid "`UpperExp`"
+msgstr ""
+
+#: src/3983-bf16.md:95
+msgid "`LowerExp`"
+msgstr ""
+
+#: src/3983-bf16.md:96
+msgid "`PartialEq`"
+msgstr ""
+
+#: src/3983-bf16.md:97
+msgid "`PartialOrd`"
+msgstr ""
+
+#: src/3983-bf16.md:98
+msgid "`From<f16b> for f32`"
+msgstr ""
+
+#: src/3983-bf16.md:100
+msgid ""
+"The traits `From<f16b> for f32`, `PartialEq` and `PartialOrd` despite "
+"requiring a conversion can reasonably be implemented with a lossless "
+"conversion from `f16b` to `f32`, doing the comparison and then returning the "
+"result."
+msgstr ""
+
+#: src/3983-bf16.md:102
+msgid ""
+"`Display` and `FromStr` are deferred, [possible concerns and implementations "
+"are discussed as future possibilities](#display-&-fromstr). However if "
+"printing a `f16b` is required, it would be possible to do so by converting "
+"an `f16b` to an `f32` via a vendor intrinsic and then printing the resultant "
+"`f32`. Note that this may not be the expected value due to how [narrowing is "
+"performed](#narrowing-with-native-support)."
+msgstr ""
+
+#: src/3983-bf16.md:104
+msgid "ABI"
+msgstr ""
+
+#: src/3983-bf16.md:107
+msgid "This RFC does not propose a new platform ABI for `f16b`."
+msgstr ""
+
+#: src/3983-bf16.md:109
+msgid ""
+"On AArch64, [the AAPCS64 specification defines `__bf16` as the Brain "
+"floating-point format with byte size 2 and natural alignment 2](https://"
+"github.com/ARM-software/abi-aa/blob/main/aapcs64/aapcs64.rst). On x86_64, "
+"`f16b` ABI compatibility should likewise follow the platform psABI and "
+"toolchain support for `__bf16`, which is stated as having [\"the same size, "
+"alignment, parameter passing and return rules as \\_Float16\"](https://"
+"gitlab.com/x86-psABIs/x86-64-ABI/-/jobs/artifacts/master/raw/x86-64-ABI/"
+"abi.pdf)."
+msgstr ""
+
+#: src/3983-bf16.md:111
+msgid ""
+"Within Rust, `f16b` should usually have a size 2 and alignment 2, all bit "
+"patterns are valid values, and its memory representation is the 16-bit Brain "
+"floating-point encoding."
+msgstr ""
+
+#: src/3983-bf16.md:113
+msgid ""
+"For `extern \"C\"` and other foreign ABIs, Rust should not independently "
+"choose how `f16b` is passed or returned. Instead, on targets where the "
+"platform defines and toolchains implement an ABI for the corresponding C/C++ "
+"`__bf16` type, Rust's `f16b` should be ABI-compatible with that type. On "
+"platforms where the ABI is undefined, see [Unresolved Questions](#unresolved-"
+"questions)."
+msgstr ""
+
+#: src/3983-bf16.md:115
+msgid "Drawbacks"
+msgstr ""
+
+#: src/3983-bf16.md:118
+msgid ""
+"As with [RFC 3453](https://rust-lang.github.io/rfcs/3453-f16-and-f128.html), "
+"support for this type has a fairly specific use case as opposed to general "
+"purpose programming. `f16b` is important for machine learning, numerical "
+"code, storage, conversion, and target-specific SIMD or matrix operations, "
+"but most Rust code will not use it directly."
+msgstr ""
+
+#: src/3983-bf16.md:120
+msgid ""
+"The initial implementation of the `f16b` type, as specified in this RFC, "
+"will be quite lean. This means that some of the more challenging "
+"implementation questions are being deferred. Where possible, however, these "
+"have been explored in some depth in the [future possibilities](#future-"
+"possibilities) section, especially around portable scalar arithmetic and "
+"native vs emulated conversions."
+msgstr ""
+
+#: src/3983-bf16.md:122
+msgid "Rationale and alternatives"
+msgstr ""
+
+#: src/3983-bf16.md:125
+msgid "Primitive type versus `core::num`"
+msgstr ""
+
+#: src/3983-bf16.md:128
+msgid ""
+"Initially the proposed `f16b` type will _not_ be a primitive type living in "
+"the global namespace. There have been difficult challenges with the `f16` "
+"type which almost certainly would crop up when implementing a primitive "
+"`f16b` type. Thus for the time being the `f16b` would live in "
+"`core::num::f16b` and could, at a later date, be included in the prelude and "
+"its functionality extended."
+msgstr ""
+
+#: src/3983-bf16.md:130
+msgid ""
+"Having only the path `core::num::f16b` signals that this is a specialist "
+"interchange type rather than a general-purpose arithmetic type, although a "
+"`f16b` arguably is one to some extent, and helps prevent misuse of the type."
+msgstr ""
+
+#: src/3983-bf16.md:132
+msgid ""
+"Neither of these opinions is to say that the `f16b` could not be implemented "
+"as a primitive and be added to the prelude at a later point in time, nor do "
+"these proposed decisions box a `f16b` into a particular path."
+msgstr ""
+
+#: src/3983-bf16.md:134
+msgid "Omitting Scalar Arithmetic"
+msgstr ""
+
+#: src/3983-bf16.md:137
+msgid ""
+"Omitting scalar arithmetic keeps the initial implementation of `f16b` "
+"simpler and avoids potentially complex or inefficient implementations as "
+"well as the minefield of conversion issues discussed in the [conversions]"
+"(#conversions) section."
+msgstr ""
+
+#: src/3983-bf16.md:139
+msgid ""
+"Portable scalar arithmetic could prove useful if predictable behaviour is "
+"expected. Baking this into the language could lessen the possible footguns "
+"from the disparate and somewhat confusing hardware support available. Thus "
+"inefficiencies in using the type for scalar arithmetic portably could be an "
+"acceptable tradeoff favouring predictable behaviour. Some of these issues "
+"are discussed [in this RFC here](#f16b-scalar). Target-dependent "
+"instructions, which are not portable, would remain available through "
+"`core::arch`. Some portability issues are presently observable in Clang when "
+"converting from an `f32` to `f16b` which are discussed in [Prior Art c++ "
+"compiler support](#c-compiler-support)."
+msgstr ""
+
+#: src/3983-bf16.md:141
+msgid ""
+"If portability was not a concern, target-dependent behaviour for scalar "
+"arithmetic could plausibly produce faster code. For instance the "
+"aforementioned `VADDBF16` instruction flushes subnormals to zero, which does "
+"not follow IEEE-754 and is not portable. However, the instruction could "
+"ostensibly be more performant than converting to `f32` doing the operation "
+"and narrowing back to `f16b`, being the portable alternative."
+msgstr ""
+
+#: src/3983-bf16.md:144
+msgid "Naming `f16b`"
+msgstr ""
+
+#: src/3983-bf16.md:147
+msgid ""
+"Other such proposed names have been; `bf16`, `f16b`, `fb16`, `bfloat16`, and "
+"`__bf16`."
+msgstr ""
+
+#: src/3983-bf16.md:149
+msgid "This RFC prefers `f16b`."
+msgstr ""
+
+#: src/3983-bf16.md:151
+msgid ""
+"The name `f16b` is in keeping with the Rust naming convention for floating "
+"point types which all start with an `f` prefix."
+msgstr ""
+
+#: src/3983-bf16.md:153
+msgid "Prior Art"
+msgstr ""
+
+#: src/3983-bf16.md:156
+msgid "C++ compiler support"
+msgstr ""
+
+#: src/3983-bf16.md:159
+msgid ""
+"The `C++23` standard defines a `std::bfloat16_t` type in `<stdfloat>` as "
+"part of the extended floating-point types introduced by [P1467](https://"
+"www.open-std.org/jtc1/sc22/wg21/docs/papers/2022/p1467r9.html). This was "
+"motivated by the prevalence of availability of `bf16` on hardware, library "
+"support through class wrappers being cumbersome to use and a desire for more "
+"portable code. [(for the section on adding extended floating point types see "
+"here)](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2022/"
+"p1467r9.html#motivation)"
+msgstr ""
+
+#: src/3983-bf16.md:161
+msgid ""
+"GCC 13 implements the C++23 [P1467](https://www.open-std.org/jtc1/sc22/wg21/"
+"docs/papers/2022/p1467r9.html) extended floating-point types, including "
+"`std::bfloat16_t` and the `bf16` literal suffix. Clang's support for "
+"extended floating-point types, at the time of writing, is more limited and "
+"varies by feature; see the [Clang C++ status page](https://clang.llvm.org/"
+"cxx_status) (then search the page for `P1467`). Both GCC and Clang "
+"nevertheless support `bfloat16` through the `__bf16` type."
+msgstr ""
+
+#: src/3983-bf16.md:163
+msgid "Furthermore the standard states:"
+msgstr ""
+
+#: src/3983-bf16.md:165
+msgid ""
+"An implementation may also provide additional types that represent floating-"
+"point values and define them (and cv-qualified versions thereof) to be "
+"extended floating-point types. The standard and extended floating-point "
+"types are collectively termed floating-point types. \\[...\\] Except as "
+"specified in \\[basic.extended.fp\\], the object and value representations "
+"and accuracy of operations of floating-point types is implementation-defined."
+msgstr ""
+
+#: src/3983-bf16.md:167
+msgid ""
+"As such, during the time of writing, depending on whether compilation for "
+"`x86_64` uses emulated or hardware-specific instructions on the primitive "
+"`std::bfloat16_t` type subnormals will be handled differently. With native "
+"hardware support on a `bf16` Clang will compile code to use `VCVTNEPS2BF16` "
+"which flushes subnormals to zero, this is discussed in [further detail here]"
+"(#x86-64-narrowing)"
+msgstr ""
+
+#: src/3983-bf16.md:169
+msgid "Current Rust support"
+msgstr ""
+
+#: src/3983-bf16.md:172
+msgid ""
+"Rust already has an experimental `core::arch::x86::bf16` / "
+"`core::arch::x86_64::bf16` [type for AVX-512 BF16 intrinsics](https://"
+"doc.rust-lang.org/core/arch/x86/struct.bf16.html). This type is nightly-"
+"only, x86-specific, and documented as \"the BFloat16 type used in AVX-512 "
+"intrinsics\" rather than as a general-purpose type. Its API is limited to "
+"raw `from_bits` and `to_bits` operations, and the stdarch tracking issue "
+"describes it as \"just a wrapper around `u16`\" intended to make intrinsic "
+"signatures more readable."
+msgstr ""
+
+#: src/3983-bf16.md:174
+msgid ""
+"There is also a code generation reason not to treat this as merely an x86 "
+"stdarch convention. Some LLVM intrinsics use LLVM's first-class `bf16` / "
+"`bf16xN` types in their signatures, but Rust cannot currently name those "
+"types directly. As a result, Rust intrinsic signatures have to describe "
+"`bfloat16` operands using integer-like types such as `i16`, `u16`, or "
+"vectors of those types, and rustc then needs special-case lowering rules to "
+"connect those signatures to LLVM intrinsics that actually expect `bf16` or "
+"`bf16xN`. This is an ad hoc workaround: it applies only to selected "
+"intrinsics and does not give users or libraries a general Rust type for the "
+"format."
+msgstr ""
+
+#: src/3983-bf16.md:176
+msgid ""
+"PR [\\#140763](https://github.com/rust-lang/rust/pull/140763) is an example "
+"of the current workaround: it adds temporary codegen bypasses so Rust "
+"signatures using `i16` / `i16xN` can call LLVM intrinsics whose real "
+"signatures use `bf16` / `bf16xN`. The need for that bypass illustrates the "
+"gap this RFC is intended to close."
+msgstr ""
+
+#: src/3983-bf16.md:178
+msgid ""
+"A `f16b` would eventually give Rust one common type for scalar values, "
+"memory layout, conversions, FFI where the target ABI supports bfloat16, and "
+"target-specific SIMD or matrix intrinsics."
+msgstr ""
+
+#: src/3983-bf16.md:180
+msgid ""
+"This RFC has been split, and expanded upon, from an [RFC proposing `bf16`, "
+"`f64f64` and `f80` types](https://github.com/rust-lang/rfcs/pull/3456). This "
+"RFC focuses specifically on `f16b` and addresses feedback about naming the "
+"type, floating-point semantics, especially the behaviour of scalar "
+"arithmetic and conversions to and from other floating-point types."
+msgstr ""
+
+#: src/3983-bf16.md:182
+msgid "Unresolved Questions"
+msgstr ""
+
+#: src/3983-bf16.md:185
+msgid "ABI on targets without a defined `f16b` calling convention"
+msgstr ""
+
+#: src/3983-bf16.md:187
+msgid ""
+"The reference ABI section above focuses on platforms where a specified ABI "
+"exists. That leaves open what Rust should do on targets whose ABI does not "
+"(yet) specify how `f16b` is passed and returned. `f16` [faces similar "
+"problems](https://github.com/llvm/llvm-project/issues/"
+"112885#issuecomment-4798333405) and several questions carry over:"
+msgstr ""
+
+#: src/3983-bf16.md:189
+msgid ""
+"Should `f16b` be rejected in `extern \"C\"` signatures on such targets, via "
+"an error, or should Rust pick a provisional lowering?"
+msgstr ""
+
+#: src/3983-bf16.md:190
+msgid ""
+"If provisional, then should Rust follow Clang's behaviour on that target? "
+"However, Clang and GCC have historically differed on how `_Float16` is "
+"passed on some targets so, \"match the C toolchain\" is not a single answer "
+"and a provisional choice may risk a silent ABI break if the platform "
+"standardises something different."
+msgstr ""
+
+#: src/3983-bf16.md:191
+msgid ""
+"Most issues stem from `f16b` being available on a target without the "
+"required FP/SIMD registers being available. This problem is not exclusive to "
+"`f16b`. [`f32` 32-bit targets without SSE](https://github.com/rust-lang/rust/"
+"issues/114479) have unsound floating point behaviour. As mentioned `f16` has "
+"similar issues without SSE registers on a 32-bit x86 target."
+msgstr ""
+
+#: src/3983-bf16.md:193
+msgid ""
+"Where it is not possible to fix these issues, a reasonable compromise is "
+"suggested in [RFC-3514 for floating point semantics](https://rust-"
+"lang.github.io/rfcs/3514-float-semantics.html) where compatibility is "
+"documented for the target in a proposed \"support page\". Presently platform "
+"support information is documented in [platform-support.md](https://"
+"github.com/rust-lang/rust/blob/main/src/doc/rustc/src/platform-support.md) "
+"along with [platform support errata](https://github.com/rust-lang/rust/pull/"
+"157288)."
+msgstr ""
+
+#: src/3983-bf16.md:195
+msgid "Future possibilities"
+msgstr ""
+
+#: src/3983-bf16.md:198
+msgid ""
+"In short, scalar arithmetic, a literal suffix, portable `f16b` vector "
+"operations, conversions and constants. This RFC originally proposed `f16b` "
+"as a primitive type following IEEE-754 semantics for scalar arithmetic, "
+"rounding and subnormals. As such, this section is rather long as "
+"considerations and findings here seem worthwhile preserving but can be "
+"brought up at a later date."
+msgstr ""
+
+#: src/3983-bf16.md:200
+msgid "Literal Suffix"
+msgstr ""
+
+#: src/3983-bf16.md:207
+msgid "Unifying `f16b` usages"
+msgstr ""
+
+#: src/3983-bf16.md:210
+msgid ""
+"For example, in stdarch the `core::arch::x86_64::bf16` type should be "
+"transitioned away in favour of using the `f16b` proposed here. This approach "
+"should, where possible, be followed for other wrapper types that are aiming "
+"to create a `f16b` type."
+msgstr ""
+
+#: src/3983-bf16.md:212
+msgid "`f16b` Scalar Operations"
+msgstr ""
+
+#: src/3983-bf16.md:215
+msgid ""
+"The following has been adapted from a previous version of this RFC which "
+"proposed a `f16b` primitive type following the IEEE-754 standard for "
+"floating point types for scalar operations (albeit with a non-standard "
+"binary format) and only diverging when using vendor intrinsics gated by a "
+"target feature."
+msgstr ""
+
+#: src/3983-bf16.md:217
+msgid ""
+"Typically, at the time of writing, hardware does not provide instructions "
+"for `f16b` scalar arithmetic. Instead, scalar operations would typically "
+"follow widening to `f32` then narrowing to `f16b`. Consider this example;"
+msgstr ""
+
+#: src/3983-bf16.md:227
+msgid "This could semantically equate to either of the following;"
+msgstr ""
+
+#: src/3983-bf16.md:230
+msgid "// If an `f16b` ADD exists\n"
+msgstr ""
+
+#: src/3983-bf16.md:232
+msgid ""
+"// Each intermediary step is converted to `f32` and narrowed to `f16b`\n"
+msgstr ""
+
+#: src/3983-bf16.md:237
+msgid ""
+"The `as f16b` cast performs the narrowing under round-to-nearest, ties-to-"
+"even, as [specified later](#narrowing-with-native-support). An instance "
+"where the precision is not enough to perform the operation, a suitable "
+"library call should be emitted, such as with the case of `f16b`'s [`FMA` in "
+"LLVM](https://github.com/llvm/llvm-project/issues/131531) where casting to "
+"an `f64` does not have enough precision to perform a fused-multiply-add "
+"without double rounding becoming an issue."
+msgstr ""
+
+#: src/3983-bf16.md:239
+msgid "Narrowing: with native conversion support"
+msgstr ""
+
+#: src/3983-bf16.md:242
+msgid ""
+"Some architectures, including AArch64, x86_64, and RISC-V, provide dedicated "
+"instructions for converting to and from `f16b`. These instructions are not "
+"interchangeable: their behaviour can differ in rounding mode selection, "
+"subnormal handling, NaN handling, and interaction with floating-point "
+"control registers."
+msgstr ""
+
+#: src/3983-bf16.md:244
+msgid ""
+"The examples below cover AArch64, x86_64, and RISC-V, but the same "
+"considerations apply to any target with native `f16b` conversion "
+"instructions. The word \"conforming\" in this section is used to indicate "
+"following the semantics of RNE and not flushing subnormals to zero, "
+"following IEEE-754's specification for handling floating point numbers."
+msgstr ""
+
+#: src/3983-bf16.md:246
+msgid "x86_64"
+msgstr ""
+
+#: src/3983-bf16.md:249
+msgid ""
+"On x86_64 with `AVX512_BF16`, [`VCVTNEPS2BF16`](https://software.intel.com/"
+"en-us/download/intel-64-and-ia-32-architectures-sdm-combined-"
+"volumes-1-2a-2b-2c-2d-3a-3b-3c-3d-and-4) performs RNE and does not respect "
+"or update `MXCSR`. This makes it independent of the dynamic `MXCSR.RC` "
+"rounding mode. For subnormals, however, the instruction flushes to zero. "
+"Thus, `VCVTNEPS2BF16` under what is proposed in this RFC is not a conforming "
+"lowering for an `f32` -> `f16b` narrowing operation that is required to "
+"preserve representable `f16b` subnormal results. If this behaviour is "
+"required for a program, one can use the relevant platform specific "
+"intrinsic. Thus, this instruction, if portable behaviour is desired, could "
+"not be used."
+msgstr ""
+
+#: src/3983-bf16.md:251
+msgid "AArch64"
+msgstr ""
+
+#: src/3983-bf16.md:254
+msgid ""
+"On AArch64 with the `bf16` architectural extension, narrowing from `f32` to "
+"`f16b` can be performed by [`BFCVT`](https://developer.arm.com/documentation/"
+"ddi0596/2021-03/SIMD-FP-Instructions/BFCVT--Floating-point-convert-from-"
+"single-precision-to-BFloat16-format--scalar--). In the normal FPCR mode "
+"(`FPCR.AH == 0`), the BFCVT-family instructions use the rounding mode "
+"selected by `FPCR.RMode`, where `RMode = 0b00` selects RNE. If `FPCR.AH == "
+"1`, the BFCVT-family instructions use RNE regardless of `RMode`. Therefore, "
+"for an unconditional RNE specification, `BFCVT` is a conforming lowering "
+"only when the compilation/runtime model guarantees that the relevant "
+"execution observes RNE, for example because `FPCR.RMode == 0b00` or because "
+"`FPCR.AH == 1` gives BFCVT-family instructions RNE semantics regardless of "
+"`RMode`. Subnormal preservation is a separate requirement from the rounding "
+"mode. AArch64 `BFCVT` is a conforming lowering for this specification only "
+"when the execution environment both selects RNE for the conversion and does "
+"not enable a mode that flushes the relevant denormal/subnormal results to "
+"zero. In the normal FPCR-zero state, this means `FPCR.RMode == 0b00` and "
+"`FPCR.FZ == 0`."
+msgstr ""
+
+#: src/3983-bf16.md:256
+msgid ""
+"On Linux/arm64, a newly exec'd task starts with zeroed user FPSIMD state. "
+"The kernel's arm64 FPSIMD code stores FPSR and FPCR, then the exec/reset "
+"path initializes this user state to zero. Consequently, at process entry "
+"after `execve()`, the user FPCR is zero: `FPCR.RMode[23:22] == 0b00`, which "
+"is Round to Nearest, i.e. nearest-even. This is an initial process state, "
+"not a guarantee that FPCR cannot later be changed by user code or libraries. "
+"[See source](https://kernel.googlesource.com/pub/scm/linux/kernel/git/"
+"torvalds/linux/%2B/4333a9b0b67bb4e8bcd91bdd80da80b0ec151162/arch/arm64/"
+"kernel/fpsimd.c)."
+msgstr ""
+
+#: src/3983-bf16.md:258
+msgid ""
+"Rust assumes `FPCR` remains in a conforming state across the lifetime of a "
+"process; code that mutates `FPCR.RMode` or `FPCR.FZ` may observe non-"
+"conforming `f16b` results, analogous to existing expectations about `MXCSR` "
+"on x86_64 or the effects the FPCR register has on `f32`. Thus `BFCVT` would "
+"be a portable instruction."
+msgstr ""
+
+#: src/3983-bf16.md:260
+msgid "RISC-V"
+msgstr ""
+
+#: src/3983-bf16.md:263
+msgid ""
+"On RISC-V with `Zfbfmin`, narrowing from `f32` to `f16b` is performed by "
+"[`FCVT.BF16.S`](https://docs.riscv.org/reference/isa/unpriv/"
+"bfloat16.html#insns-fcvt.s.bf16), which is a standard narrowing floating-"
+"point-to-floating-point conversion that rounds according to the `frm` field "
+"(either the static rounding mode encoded in the instruction or the dynamic "
+"mode in the `frm CSR`). Setting `frm` to `RNE (0b000)` selects round-to-"
+"nearest, ties-to-even, making `FCVT.BF16.S` a conforming lowering under this "
+"specification when the execution environment selects RNE rounding for the "
+"conversion. Static encoding of the rounding mode in the instruction itself "
+"avoids dependence on the dynamic `frm CSR` and is the preferred lowering "
+"where the compiler can emit it directly."
+msgstr ""
+
+#: src/3983-bf16.md:265
+msgid "Narrowing Comparison"
+msgstr ""
+
+#: src/3983-bf16.md:268
+msgid ""
+"The three architectures above each provide a hardware narrow from `f32` to "
+"`f16b`, but each has its nuances:"
+msgstr ""
+
+#: src/3983-bf16.md:270
+msgid "Architecture"
+msgstr ""
+
+#: src/3983-bf16.md:270
+msgid "Instruction"
+msgstr ""
+
+#: src/3983-bf16.md:270
+msgid "Rounding"
+msgstr ""
+
+#: src/3983-bf16.md:270
+msgid "Subnormal behaviour"
+msgstr ""
+
+#: src/3983-bf16.md:270
+msgid "Conforming as default lowering?"
+msgstr ""
+
+#: src/3983-bf16.md:272
+msgid "AArch64 (`bf16` ext.)"
+msgstr ""
+
+#: src/3983-bf16.md:272
+msgid "`BFCVT`"
+msgstr ""
+
+#: src/3983-bf16.md:272
+msgid "Per `FPCR.RMode` when `FPCR.AH == 0`; RNE when `FPCR.AH == 1`"
+msgstr ""
+
+#: src/3983-bf16.md:272
+msgid "Per `FPCR.FZ`"
+msgstr ""
+
+#: src/3983-bf16.md:272
+msgid ""
+"Only when `FPCR.RMode == 0b00` and `FPCR.FZ == 0` (or `FPCR.AH == 1` with "
+"`FPCR.FZ == 0`)"
+msgstr ""
+
+#: src/3983-bf16.md:273
+msgid "x86_64 (`AVX512_BF16`)"
+msgstr ""
+
+#: src/3983-bf16.md:273
+msgid "`VCVTNEPS2BF16`"
+msgstr ""
+
+#: src/3983-bf16.md:273
+msgid "RNE, independent of `MXCSR.RC`"
+msgstr ""
+
+#: src/3983-bf16.md:273
+msgid "Flushes subnormal outputs to zero, ignores `MXCSR`"
+msgstr ""
+
+#: src/3983-bf16.md:273
+msgid "No, fails to preserve subnormals"
+msgstr ""
+
+#: src/3983-bf16.md:274
+msgid "RISC-V (`Zfbfmin`)"
+msgstr ""
+
+#: src/3983-bf16.md:274
+msgid "`FCVT.BF16.S`"
+msgstr ""
+
+#: src/3983-bf16.md:274
+msgid "Per instruction-encoded RM, or `frm` CSR"
+msgstr ""
+
+#: src/3983-bf16.md:274
+msgid "Preserved"
+msgstr ""
+
+#: src/3983-bf16.md:274
+msgid "Yes, when RM/`frm` selects RNE"
+msgstr ""
+
+#: src/3983-bf16.md:276
+msgid ""
+"Narrowing: without native conversion support or where hardware does not "
+"provide a portable solution"
+msgstr ""
+
+#: src/3983-bf16.md:279
+msgid ""
+"Where no hardware instruction performs an RNE narrow from `f32` to `f16b` or "
+"hardware does not provide a portable solution, the narrowing should be "
+"emulated. A straightforward RNE implementation inspects bit 15 of the `f32` "
+"significand and the sticky bits below it to decide whether to round up, with "
+"the usual ties-to-even tiebreak; this is a handful of integer ops. This is "
+"the same kind of operation normally provided by soft-float conversion "
+"helpers such as `__truncsfbf2`."
+msgstr ""
+
+#: src/3983-bf16.md:281
+msgid "Constants"
+msgstr ""
+
+#: src/3983-bf16.md:284
+msgid ""
+"`f16b` could expose the same style of constants as other primitive float "
+"types:"
+msgstr ""
+
+#: src/3983-bf16.md:288
+msgid "// approximately 2 decimal digits\n"
+msgstr ""
+
+#: src/3983-bf16.md:291
+msgid "// 8, including the implicit leading bit\n"
+msgstr ""
+
+#: src/3983-bf16.md:301 src/3983-bf16.md:323
+msgid "// 2\n"
+msgstr ""
+
+#: src/3983-bf16.md:304
+msgid "Conversions"
+msgstr ""
+
+#: src/3983-bf16.md:307
+msgid "`From` Conversions"
+msgstr ""
+
+#: src/3983-bf16.md:310
+msgid ""
+"Conversions from `f16b` to a wider floating-point type should preserve the "
+"represented value by expanding the `f16b` bit pattern into the destination "
+"floating-point format."
+msgstr ""
+
+#: src/3983-bf16.md:312
+msgid "At minimum:"
+msgstr ""
+
+#: src/3983-bf16.md:315
+msgid "/* exact widening */"
+msgstr ""
+
+#: src/3983-bf16.md:317 src/3983-bf16.md:318
+msgid "/* ... */"
+msgstr ""
+
+#: src/3983-bf16.md:323
+msgid "\"Size of f16b in bytes: {}\""
+msgstr ""
+
+#: src/3983-bf16.md:326
+msgid ""
+"`From<f16> for f16b` and vice versa should not exist in either direction as "
+"neither direction is value preserving. `f16` has 11 bits of precision while "
+"`f16b` has 8. A `f16b`'s range vastly exceeds that of an `f16` and `From` "
+"impl's are for lossless conversions. Ostensibly, the naming, including `16` "
+"makes them look similar when reading the type however how they use those 16 "
+"bits differs wildly."
+msgstr ""
+
+#: src/3983-bf16.md:328
+msgid "Lossy Conversions"
+msgstr ""
+
+#: src/3983-bf16.md:331
+msgid ""
+"Lossy conversions to `f16b` could be available through casts, performing "
+"down casting using round-to-nearest, ties to even:"
+msgstr ""
+
+#: src/3983-bf16.md:338
+msgid "Display & FromStr"
+msgstr ""
+
+#: src/3983-bf16.md:341
+msgid ""
+"`Display` and `FromStr` for `f16b` should follow the same principles as "
+"Rust's existing primitive floats: producing a decimal representation that "
+"parses back to the same `f16b` value via `FromStr`, preferably using the "
+"shortest such representation."
+msgstr ""
+
+#: src/3983-bf16.md:343
+msgid ""
+"The maximum number of decimal digits needed to uniquely round-trip any "
+"`f16b` value is given by the standard formula `ceil(1 + p × log10(2))` from "
+"[IEEE-754, 2019](https://ieeexplore.ieee.org/document/8766229), where `p = "
+"8` for `f16b`, yielding `4`. In practice, shortest-round-trip formatters use "
+"fewer digits where the value permits, so most `f16b` values will display "
+"with 1-3 significant digits."
+msgstr ""
+
+#: src/3983-bf16.md:345
+msgid ""
+"Special values follow the existing primitive-float conventions: `NaN`, "
+"`inf`, `-inf`. `Debug` should be consistent with `Display` for ordinary "
+"values; its exact format is not specified here."
+msgstr ""
+
+#: src/3983-bf16.md:347
+msgid ""
+"As with `f32` and `f64`, displayed values may differ from the source literal "
+"when the literal is not exactly representable in the format. This effect is "
+"more visible for `f16b` because of its lower precision."
+msgstr ""
+
+#: src/3983-bf16.md:349
+msgid "Portable `f16b` vector operations"
+msgstr ""
+
+#: src/3983-bf16.md:352
+msgid ""
+"Specifying these operations is out of scope for this RFC. However, problems "
+"emerge even when two architectures provide an instruction with the same "
+"source-level shape, their handling of rounding, subnormals, and intermediate "
+"precision can differ. Arm's `BFDOT` and x86_64's `VDPBF16PS` both compute a "
+"`f16b` dot product accumulating into `f32`, but they do not produce bit-"
+"identical results."
+msgstr ""
+
+#: src/3983-bf16.md:354
+msgid "Appendix"
+msgstr ""
+
+#: src/3983-bf16.md:357
+msgid "`f16b` hardware support"
+msgstr ""
+
+#: src/3983-bf16.md:360
+msgid ""
+"On AArch64, `f16b` is supported by Armv8.6-A and later implementations that "
+"include the `bf16` architectural extension, including platforms based on "
+"[Neoverse V1](https://developer.arm.com/Processors/Neoverse%20V1), [Neoverse "
+"N2](https://developer.arm.com/documentation/102099/0003/The-Neoverse-N2--"
+"core/Supported-standards-and-specifications), and [Neoverse V2](https://"
+"developer.arm.com/community/arm-community-blogs/b/servers-and-cloud-"
+"computing-blog/posts/arm-neoverse-v2-platform-best-in-class-cloud-and-ai-ml-"
+"performance). On x86_64, `f16b` is supported through `AVX512_BF16` on "
+"platforms such as [Intel Cooper Lake](https://en.wikipedia.org/wiki/"
+"Cooper_Lake_(microprocessor)), [Intel Sapphire Rapids](https://edc.intel.com/"
+"content/www/us/en/products/performance/benchmarks/4th-generation-intel-xeon-"
+"scalable-processors/) and later platforms with `AMX_BF16`, and [AMD Zen 4]"
+"(https://www.amd.com/en/products/processors/server/epyc/4th-generation-"
+"architecture.html) and later platforms with `AVX-512 BF16` support. On [RISC-"
+"V](https://docs.riscv.org/reference/isa/unpriv/bfloat16.html#insns-"
+"fcvt.s.bf16), `bf16` is supported through the ratified `Zfbfmin`, "
+"`Zvfbfmin`, and `Zvfbfwma` extensions, providing scalar conversion, vector "
+"conversion, and vector widening multiply-accumulate respectively."
+msgstr ""
+
+#: src/3983-bf16.md:362
+msgid "`f16b` compared to other floating point types"
+msgstr ""
+
+#: src/3983-bf16.md:363
+msgid ""
+"Below is a brief introduction as to how floats are represented and a "
+"comparison between the representations of a `f16b` and `f32`."
+msgstr ""
+
+#: src/3983-bf16.md:365
+msgid "Intro to Floating Point bit representation"
+msgstr ""
+
+#: src/3983-bf16.md:368
+msgid ""
+"Floating-point types represent real numbers approximately using a fixed "
+"number of bits. These bits are divided into three fields: a sign bit, which "
+"determines whether the value is positive or negative. Exponent bits, which "
+"determine the scale or range of the value and fraction bits, also commonly "
+"called mantissa or significand bits, which determine the precision of the "
+"value within that range. Below is the bit representation of an `f32`."
+msgstr ""
+
+#: src/3983-bf16.md:378
+msgid "Trade-offs between representations"
+msgstr ""
+
+#: src/3983-bf16.md:381
+msgid ""
+"Increasing the number of exponent bits allows a format to represent much "
+"larger and much smaller values. Increasing the number of fraction bits "
+"allows it to represent values more precisely. Different floating-point "
+"formats therefore make different trade-offs between range, precision, "
+"storage size, and hardware efficiency."
+msgstr ""
+
+#: src/3983-bf16.md:383
+msgid ""
+"`f16b` is a 16-bit floating-point format intended to preserve the dynamic "
+"range of `f32` while using half the storage. It does this by using the same "
+"number of exponent bits as `f32`, but fewer mantissa bits. This makes `f16b` "
+"useful in machine learning and numerical workloads where range is often more "
+"important than precision, and where data movement, memory bandwidth, and "
+"hardware throughput matter."
+msgstr ""
+
+#: src/3983-bf16.md:385
+msgid ""
+"Compared with IEEE-754 binary16 / `f16`, `f16b` trades precision for range:"
+msgstr ""
+
+#: src/3983-bf16.md:387
+msgid "data type"
+msgstr ""
+
+#: src/3983-bf16.md:387
+msgid "sign bits"
+msgstr ""
+
+#: src/3983-bf16.md:387
+msgid "exponent bits"
+msgstr ""
+
+#: src/3983-bf16.md:387
+msgid "fraction bits"
+msgstr ""
+
+#: src/3983-bf16.md:389
+msgid "`f16`"
+msgstr ""
+
+#: src/3983-bf16.md:389 src/3983-bf16.md:390 src/3983-bf16.md:391
+msgid "1"
+msgstr ""
+
+#: src/3983-bf16.md:389
+msgid "5"
+msgstr ""
+
+#: src/3983-bf16.md:389
+msgid "10"
+msgstr ""
+
+#: src/3983-bf16.md:390
+msgid "`f16b`"
+msgstr ""
+
+#: src/3983-bf16.md:390 src/3983-bf16.md:391
+msgid "8"
+msgstr ""
+
+#: src/3983-bf16.md:390
+msgid "7"
+msgstr ""
+
+#: src/3983-bf16.md:391
+msgid "`f32`"
+msgstr ""
+
+#: src/3983-bf16.md:391
+msgid "23"
+msgstr ""
+
+#: src/3983-bf16.md:393
+msgid ""
+"That makes the essence of `f16b` feel more like a compact storage/compute "
+"companion to `f32`, rather than a smaller-range replacement for it. `f16b` "
+"will generate the `bfloat` type in LLVM IR. It is also equivalent to C++ "
+"`std::bfloat16_t`, and GCC's and Clang's `__bf16` vendor extension."
+msgstr ""
+
+#: src/3983-bf16.md:395
+msgid ""
+"The `f16b` layout is conceptually similar to taking the high 16 bits of an "
+"IEEE-754 binary32 / `f32` value:"
+msgstr ""
