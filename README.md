@@ -384,7 +384,7 @@ Alternatively, you can preview translations locally by running the following com
 # Please make sure the following prerequisites are installed:
 # CMake (3.25~), Git, Conda, Gettext
 LANGUAGE=en_US
-VERSION=master
+VERSION=main
 git clone --recurse-submodule https://github.com/localizethedocs/rust-rfcs-l10n.git
 cd rust-rfcs-l10n
 cmake --preset ${LANGUAGE} -DVERSION=${VERSION}
