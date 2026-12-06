@@ -7,7 +7,7 @@ var CONFIG_OPTIONS = {
     ["zh-tw",     "繁體中文"],
   ],
   CONFIG_VERSIONS: [
-    ["master",    "Development"],
+    ["main",      "Development"],
   ],
   CONFIG_PROJECTS: [
     ["Index",     "https://projects.localizethedocs.org"],
