@@ -7,7 +7,7 @@
 </div>
 
 <div align="center">
-<h1 id="localization-of-rust-rfcs">Rust 意见征求稿的本地化</h1>
+<h1 id="localization-of-the-rust-request-for-comments">Localization of The Rust Request for Comments</h1>
 </div>
 
 <details><summary><strong>切换语言</strong></summary>
@@ -66,7 +66,7 @@
 
 <p></p>
 
-The goal of this project is to translate the Rust Request For Comments into multiple languages. 翻译是通过 Crowdin 平台进行贡献，并自动与 GitHub 仓库进行同步，且可以在 GitHub Pages 进行预览。
+The goal of this project is to translate The Rust Request for Comments into multiple languages. 翻译是通过 Crowdin 平台进行贡献，并自动与 GitHub 仓库进行同步，且可以在 GitHub Pages 进行预览。
 
 > [!NOTE]
 > 翻译为<strong>非官方</strong>且<strong>由社区驱动的</strong>。 If you find any inaccuracies, always refer to the <a href="https://rust-lang.github.io/rfcs">official documentation</a> or the <a href="https://github.com/rust-lang/rfcs">source repository</a> of the upstream project for the most reliable information.
