@@ -1,0 +1,1364 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: The Rust RFC Book\n"
+"POT-Creation-Date: 2026-12-06T15:31:52Z\n"
+"PO-Revision-Date: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: src/4016-registry-crate-unavailability.md:1
+msgid "Feature Name: `registry_crate_unavailability`"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:2
+msgid "Start Date: 2026-10-07"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:3
+msgid ""
+"RFC PR: [rust-lang/rfcs#4016](https://github.com/rust-lang/rfcs/pull/4016)"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:4
+msgid ""
+"Cargo issue: [rust-lang/cargo#17821](https://github.com/rust-lang/cargo/"
+"issues/17821)"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:5
+msgid ""
+"docs.rs issue: [rust-lang/docs.rs#3749](https://github.com/rust-lang/docs.rs/"
+"issues/3749)"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:6
+msgid ""
+"crates.io issue: [rust-lang/crates.io#15315](https://github.com/rust-lang/"
+"crates.io/issues/15315)"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:8
+msgid "Summary"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:11
+msgid ""
+"This RFC adds a new, optional registry index field, `availability` "
+"(`available | unavailable`)."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:13
+msgid ""
+"It also specifies how Cargo avoids resolving unavailable versions and "
+"reports their unavailability in errors."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:15
+msgid ""
+"This is part of the proposed [crates.io supply chain hardening Project Goal]"
+"(https://goals.rust-lang.org/2026/crates-io-supply-chain-hardening.html)."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:17
+msgid "Motivation"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:20
+msgid ""
+"This RFC is the first step towards a goal of hardening crates.io and other "
+"registries to be able to rapidly respond to possible attacks using non-"
+"destructive actions and, ultimately, pre-emptively hold likely malicious "
+"bytes for pre-release reviews. The big-picture plan [is in the crates.io "
+"supply chain hardening Project Goal](https://goals.rust-lang.org/2026/crates-"
+"io-supply-chain-hardening.html)."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:24
+msgid ""
+"During security investigations, crates.io operators are slow to take "
+"destructive actions like blanket-deleting all crates of an account. They "
+"could move more rapidly, with less risk of collateral damage, if they could "
+"\"freeze\" that account: something that prevents users from installing "
+"malicious crates while still being easy to reverse if it turns out to be a "
+"false alarm. That same capability will also be needed for any sort of "
+"automated defense. Publish-time holds will be addressed in a separate RFC."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:30
+msgid ""
+"To accomplish this goal, we add a middle ground between \"available\" and "
+"\"erased from the index\" via the new `availability` field. We have "
+"\"yanked\", but yanked does not indicate a malicious release. Yanked "
+"releases remain downloadable and usable with an existing `Cargo.lock`. We "
+"instead want a way to say, \"this release is being quarantined, and its "
+"bytes are not served via the normal download path\". And similarly, if we "
+"ultimately delete a release, we'd like the option to leave a tombstone "
+"showing that it used to be there. Registries may retain and serve "
+"unavailable bytes for research purposes. This RFC does not add Cargo support "
+"for fetching them."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:38
+msgid ""
+"A key tradeoff of this approach, unavailable crates staying in the index, is "
+"that it breaks the invariant that every indexed version is downloadable from "
+"`dl`. We accept this because omitting the index entry can cause pinned "
+"versions to fail with no useful explanation. Other registries (PyPI, npm) "
+"that started with omission have since added explanatory markers or plan to."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:43
+msgid ""
+"The security boundary that we are focused on here is fresh acquisition, with "
+"a cold cache. Cargo avoids unavailable bytes whenever its view of the index "
+"is fresh, but the combination of a warm crate cache and a stale, cached view "
+"of the index that is missing a newer `availability` marker, will allow "
+"continued use of unavailable bytes. This problem also affects deletion today."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:48
+msgid "Out of scope for this RFC:"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:49
+msgid ""
+"publish-time holds (which do not imply misuse, for instance publish-time "
+"review)"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:50
+msgid ""
+"publishing against unavailable versions (mainly a concern for publish-time "
+"holds)"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:51
+msgid ""
+"fetching unavailable bytes via Cargo, for forensic or publish-time builds, "
+"with a registry-advertised location to access those bytes"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:53
+msgid "end-user-triggered quarantine"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:54
+msgid "withholding newly published versions by default"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:55
+msgid "evicting unavailable versions or index data from local caches"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:56
+msgid ""
+"new criteria for manual crates.io administrator action beyond the existing "
+"policies for administrator yanks and deletions"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:57
+msgid "crates.io automated detection and withholding systems"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:58
+msgid "reason index fields such as `availability_reason` and `yanked_reason`"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:59
+msgid ""
+"a general mechanism for registries to advertise pages with version "
+"information like availability context"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:61
+msgid ""
+"The following will be implemented as a result of this RFC, but design "
+"specifics are deferred to a crates.io-side discussion:"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:62
+msgid "crates.io implementation of manual withholding"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:63
+msgid ""
+"crates.io frontend display of unavailable statuses (they will be displayed "
+"in the UI in some form, similar to docs.rs display)"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:65
+msgid "Guide-level explanation"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:68
+msgid ""
+"`availability` is an optional new index field. When it is present, and its "
+"value is neither `available` nor `null`, tools should ignore the version and "
+"only consider the index row for display in error messages. This RFC defines "
+"two possible values, `available` and `unavailable`. Other values may be "
+"added in future RFCs, and clients should be forward compatible by treating "
+"unknown values as `unavailable`."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:74
+msgid ""
+"`unavailable` means the registry does not serve the version's `.crate` file "
+"via the normal download path. This covers both temporary quarantine and "
+"permanent withdrawal; the index does not distinguish them."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:77
+msgid ""
+"`available` is equivalent to a value of not present and indicates that the "
+"index row has no availability restrictions."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:80
+msgid ""
+"Cargo never selects an unavailable version. On fresh resolution, it will "
+"pick a different compatible version, so most people never encounter it. The "
+"only time you encounter unavailable versions is when pinned in a lockfile, "
+"or if no other version satisfies the requirement:"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:84
+msgid ""
+"```\n"
+"error: failed to select a version for the requirement `base64squatter = "
+"\"^1.0.0\"`\n"
+"  version 1.0.0 is unavailable\n"
+"  |\n"
+"  = note: for more information, see https://crates.io/crates/base64squatter/"
+"1.0.0\n"
+"location searched: crates.io index\n"
+"required by package `myapp v0.1.0 (/home/user/myapp)`\n"
+"  |\n"
+"  = note: this version is pinned by Cargo.lock; run `cargo update "
+"base64squatter` to select a different version, or change the requirement in "
+"Cargo.toml if no other version satisfies it\n"
+"```"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:95
+msgid ""
+"For crates.io, Cargo includes a link to the affected version's page, where "
+"crates.io explains the version's status and any possibility of restoration."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:98
+msgid ""
+"Registries also mark unavailable versions with `yanked: true`, so older "
+"Cargo and other tools route around them. If non-status-aware tools fetch the "
+"version anyway, for instance due to a pinned lockfile, they should get an "
+"error response (410, 451, or 404), which should include an explanation of "
+"the version's state in the body. Cargo displays this body on fetch failure."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:103
+msgid ""
+"The reverse is not true: Direct yanking, whether by author or registry "
+"administrators, does not imply that the crate is made unavailable."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:106
+msgid ""
+"For researchers, unavailable versions are in the index, and a registry may "
+"document a way to fetch unavailable bytes. Fetching unavailable bytes via "
+"Cargo may be covered in a future RFC."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:109
+msgid ""
+"docs.rs does not build unavailable versions and shows a status badge instead."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:111
+msgid "Reference-level explanation"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:114
+msgid ""
+"Added to [Registry Index / JSON schema](https://doc.rust-lang.org/cargo/"
+"reference/registry-index.html#json-schema)"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:116
+msgid "_Amended, new \"availability\" field after \"yanked\"_"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:121
+msgid ""
+"// Boolean of whether or not this version has been yanked.\n"
+"    \"yanked\""
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:123
+msgid ""
+"// The availability status of this package version (optional).\n"
+"    //\n"
+"    // If set to a value besides \"available\" or not present, Cargo skips "
+"this\n"
+"    // version when choosing dependency versions. If the version is pinned\n"
+"    // in a `Cargo.lock`, Cargo fails builds with an error explaining that\n"
+"    // the version is unavailable.\n"
+"    //\n"
+"    // If omitted or null, Cargo treats this version as \"available\".\n"
+"    //\n"
+"    // For unavailable versions, a `.crate` file is not served from a "
+"registry's `dl` endpoint\n"
+"    // while the package version is unavailable.\n"
+"    //\n"
+"    // The current values are:\n"
+"    // * \"unavailable\": The registry does not serve this package "
+"version's\n"
+"    //   `.crate` file from its `dl` endpoint. This may be temporary or "
+"permanent.\n"
+"    // * \"available\": Available without restrictions.\n"
+"    //\n"
+"    // All unknown values are treated as \"unavailable\".\n"
+"    \"availability\""
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:141
+msgid "\"unavailable\""
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:145
+msgid "_Amended, availability as mutable_"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:147
+msgid ""
+"The JSON objects should not be modified after they are added, except for the "
+"`yanked` and `availability` fields, whose value may change at any time."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:152
+msgid ""
+"For compactness, crates.io will not rewrite its index proactively to include "
+"`availability = \"available\"`."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:154
+#: src/4016-registry-crate-unavailability.md:182
+#: src/4016-registry-crate-unavailability.md:213
+msgid "Elsewhere in this RFC:"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:155
+msgid ""
+"Drawbacks: [A second mutable index field](#a-second-mutable-index-field)"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:156
+msgid "Rationale: [Why no index protocol bump?](#why-no-index-protocol-bump)"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:157
+#: src/4016-registry-crate-unavailability.md:183
+msgid ""
+"Rationale: [Why `availability` instead of (further) overloading `yanked`?]"
+"(#why-availability-instead-of-further-overloading-yanked)"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:158
+msgid ""
+"Rationale: [Why write unavailable releases to the index?](#why-write-"
+"unavailable-releases-to-the-index)"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:159
+msgid ""
+"Rationale: [Why no reason text in the index?](#why-no-reason-text-in-the-"
+"index)"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:161
+msgid ""
+"Added to [Registry Index / Unavailable versions](https://doc.rust-lang.org/"
+"cargo/reference/registry-index.html#unavailable-versions)"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:163
+msgid "_New section after \"Version uniqueness\":_"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:165
+msgid ""
+"A registry may withhold a package version by setting the `availability` "
+"field in its index entry to `unavailable`. When a Registry aims to support "
+"tooling from before `availability` was added, we recommend also setting "
+"`\"yanked\": true` on unavailable versions so these older tools avoid "
+"selecting them. Yanking a package directly does not change the value of "
+"`availability`."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:170
+msgid ""
+"An unavailable package version's `.crate` file is not served from the "
+"registry's `dl` endpoint. The endpoint should respond with 404 \"Not "
+"Found\", 410 \"Gone\", or 451 \"Unavailable For Legal Reasons\" where "
+"appropriate. The response body should explain the status and/or link to a "
+"webpage about the crate's status and/or registry policies."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:175
+msgid ""
+"When a period of unavailability ends, the registry restores the author's "
+"requested yank state. Registries may reject yank state changes while a "
+"version is unavailable."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:178
+msgid ""
+"The value of `pubtime` is not impacted by changes to the `availability` "
+"field."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:185
+msgid ""
+"Added to [Dependency Resolution / Unavailable versions](https://doc.rust-"
+"lang.org/cargo/reference/resolver.html#unavailable-versions)"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:187
+msgid "_New section after \"Yanked versions\":_"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:189
+msgid ""
+"[Unavailable releases](registry-index.md#unavailable-versions) are those "
+"that a registry has marked as not available for use. When the resolver is "
+"building the graph, and it is not restricted by a `Cargo.lock` file, it will "
+"ignore all unavailable versions and report an error explaining the "
+"unavailability if no other version satisfies the requirement. If resolution "
+"requires an unavailable version pinned in `Cargo.lock`, it fails with an "
+"error explaining that the version is unavailable."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:200
+msgid ""
+"For crates.io, the error includes a link to `https://crates.io/crates/"
+"{crate}/{version}` for more information. Cargo constructs this URL without "
+"an additional registry request. For other registries, Cargo reports the "
+"unavailability without a version-page link."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:204
+msgid ""
+"A possible error for a locked unavailable version is in the guide section. "
+"Ideally we would like to suggest `cargo update <crate>`, though that might "
+"not make it into the initial release."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:208
+msgid ""
+"Even without a `cargo update`, if a version is restored, the same lockfile "
+"resolves again unchanged."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:210
+msgid ""
+"Cache lifecycles are unchanged. An unavailable version keeps building if it "
+"was last seen not-unavailable, and has its bytes and index file cached."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:214
+msgid ""
+"Drawbacks: [Existing lockfiles can break without a local change](#existing-"
+"lockfiles-can-break-without-a-local-change)"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:215
+msgid ""
+"Drawbacks: [Warm caches keep unavailable versions buildable](#warm-caches-"
+"keep-unavailable-versions-buildable)"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:216
+msgid ""
+"Drawbacks: [Resolution can fail for inactive dependencies](#resolution-can-"
+"fail-for-inactive-dependencies)"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:217
+msgid ""
+"Rationale: [Why reject pinned unavailable versions during resolution?](#why-"
+"reject-pinned-unavailable-versions-during-resolution)"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:218
+msgid ""
+"Future possibilities: [Warm cache invalidation enhancements](#warm-cache-"
+"invalidation-enhancements)"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:221
+msgid "docs.rs"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:223
+msgid ""
+"docs.rs uses availability status information and any additional context "
+"provided by crates.io to determine build and display behavior."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:226
+msgid ""
+"On seeing an unavailable version, docs.rs skips the version's build, stops "
+"serving any retained documentation and source, and shows a badge stating its "
+"status. Retained documentation is served again once availability is restored."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:230
+msgid ""
+"Built documentation includes the crate's source code, so continuing to serve "
+"it would undermine the unavailability. This matters in particular for DMCA "
+"disputes, where hosted copies need to be taken down completely but may later "
+"need to be restored."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:234
+msgid ""
+"When availability is restored, docs.rs drops the badge but does not trigger "
+"a rebuild unless manually requested."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:237
+msgid ""
+"For unavailable versions, crates.io displays the version's availability and "
+"provides any additional context about the reason for the version's status."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:240
+msgid "Drawbacks"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:243
+msgid "A second mutable index field"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:244
+msgid ""
+"This stinks, but the ship has arguably sailed with yanks. See Rationale: "
+"[Why write unavailable releases to the index?](#why-write-unavailable-"
+"releases-to-the-index)"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:247
+msgid "An index line no longer guarantees fetchable bytes"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:248
+msgid ""
+"By design since we want to make clear to consumers _why_ unavailable "
+"versions are not reachable (see: Rationale: [Why write unavailable releases "
+"to the index?](#why-write-unavailable-releases-to-the-index))"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:250
+msgid "Partially mitigated by helpful 404 bodies"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:251
+msgid ""
+"Index signing and verification are unaffected since unavailable statuses are "
+"written to the index and these mechanisms do not consider byte availability"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:254
+msgid "Existing lockfiles can break without a local change"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:255
+msgid ""
+"This is not a new problem; the same behavior affects deleted versions. This "
+"is arguably an improvement because now we have better error messages, but it "
+"would be nice to have a better solution."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:259
+msgid "Warm caches keep unavailable versions buildable"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:260
+msgid "True of any design without cache invalidations."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:261
+msgid "Already the case for current crate deletion practices"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:262
+msgid ""
+"For alternatives, see: Future possibilities: [Warm cache invalidation "
+"enhancements](#warm-cache-invalidation-enhancements)"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:264
+msgid "Prevents reuse of withdrawn version numbers"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:265
+msgid ""
+"If an attacker publishes malicious versions, an `unavailable` tombstone "
+"could occupy \"good\" versions and prevent the author from re-using them."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:267
+msgid ""
+"This is an acceptable drawback to prevent end-user confusion, particularly "
+"if the version has a RUSTSEC notice published against it."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:269
+msgid ""
+"Registry administrators remain able to apply conventional deletes that free "
+"up a version for reuse, based on registry policy."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:272
+msgid "Resolution can fail for inactive dependencies"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:273
+msgid ""
+"Unavailable dependencies of disabled workspace features or other targets can "
+"prevent resolution, including for versions pinned in `Cargo.lock` whose "
+"contents are never needed."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:275
+msgid ""
+"Avoiding this would require a new resolver policy allowing unavailable "
+"versions as a fallback and removing the yank shim."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:276
+msgid ""
+"This is not a new problem; the same behavior affects deleted versions. See "
+"Rationale: [Why reject pinned, unavailable, inactive versions during "
+"resolution?](#why-reject-pinned-unavailable-inactive-versions-during-"
+"resolution)"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:279
+msgid "Rationale and alternatives"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:282
+msgid "Requirements"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:284
+msgid "Essential:"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:285
+msgid ""
+"Fresh fetches of an unavailable version through default registry paths fail "
+"with diagnostics that explain the status, both for Cargo, and for other "
+"tools, including ones that do not consult full index resolution rules to "
+"decide what to fetch (Yocto, registry mirrors, etc)"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:288
+msgid ""
+"Existing Cargo releases have a safe default behavior with no code changes"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:289
+msgid ""
+"Tools can differentiate unavailable releases on the wire from other statuses "
+"like yanked, deleted, and never-published"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:290
+msgid ""
+"Withholding is reversible without requiring a fresh publication, loses no "
+"information, and a restored version is treated the same by tools as one "
+"which was never unavailable"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:292
+msgid ""
+"Index followers such as docs.rs handle a version while unavailable and once "
+"restored"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:293
+msgid "Mirrors and index signing keep working unchanged"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:294
+msgid ""
+"Unavailable versions are discoverable from the index, without additional "
+"requests"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:296
+msgid "Preferred:"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:297
+msgid ""
+"Reuse the existing index, version model, synchronization, and release flow "
+"(especially, no index protocol bump)"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:299
+msgid "Major architectural alternatives"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:301
+msgid "Why indicate status with an enum rather than a bool?"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:303
+msgid ""
+"An enum leaves room for future states that require different handling, such "
+"as access through an alternate download path, without changing the field's "
+"type. Clients that do not recognize a new value treat it as `unavailable`."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:307
+msgid "Why include `availability` (with `available`) rather than `withheld`?"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:309
+msgid ""
+"We don't want to have a negative connotation on crates that are withheld, "
+"since this does not necessarily indicate malicious activity. A neutral field "
+"name like `availability` leaves us open for alternative, softer statuses, "
+"without the negative implication."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:313
+msgid ""
+"The downside of this is slightly more complexity for downstream tooling, "
+"which now needs to check the enum rather than assuming presence of the field "
+"indicates unavailability. This is partially mitigated by defining everything "
+"besides `available` or `null` as inaccessible, and equivalent to "
+"`unavailable` if unknown. This allows tools that are uninterested in more "
+"granular status to handle this field with a straightforward equivalence "
+"check."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:319
+msgid ""
+"We prefer `availability` to `available` because `\"available\": "
+"\"available\"` is weird looking."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:321
+msgid "Why write unavailable releases to the index?"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:323
+msgid ""
+"PyPI's quarantine and npm's publish-time scanning both remove or never write "
+"a line. For a version that someone has already locked, omission produces "
+"confusing resolution failures with no indication of why. Both registries "
+"have [seen complaints](https://github.com/orgs/community/discussions/203413) "
+"for this. PyPI has since added status markers, and npm plans to."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:329
+msgid ""
+"Writing the index entry lets Cargo explain that the version is unavailable "
+"and give guidance to the user (such as `cargo update`). For crates.io, Cargo "
+"also links to the version's page. Keeping entries marked `unavailable` as "
+"tombstones transparently reserves package versions, unlike omission. It "
+"still lets older Cargo fall back to yanked behavior that avoids resolving to "
+"the unfetchable version."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:334
+msgid ""
+"This fits the values of the project around transparency and accountability. "
+"If we are making it easier for administrators to take new curation actions "
+"on the index, we want transparency logs and auditability. Showing the "
+"unavailable package versions also makes it possible for researchers to "
+"discover and access unavailable bytes (though this RFC defers this as a "
+"registry decision)."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:340
+msgid ""
+"We could address these needs with other side channels (a status feed, a "
+"query API, etc). But they add significant complexity to our systems while "
+"producing worse consumer-side experiences (new build-tool network calls, or "
+"else opaque errors)."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:345
+msgid ""
+"The cost of this decision is breaking the invariant that each indexed "
+"version is downloadable. We accept it because the registry can smooth "
+"consumer experience on both sides (the index and the 404 body). We always "
+"give an explanation where this causes a failure. We can still nudge unaware "
+"tools in a good direction by setting `yanked: true`. The worst case (mirrors "
+"that fetch every single line and loudly fail on missing bytes) still "
+"continue to new lines and can trivially add logic to skip fetching "
+"`availability` lines."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:352
+msgid ""
+"Whether versions held at publish time (with no misuse implied) should "
+"receive similar treatment is deferred to a subsequent RFC, as they involve "
+"different tradeoffs and systems."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:355
+msgid ""
+"Why not add raw.crates.io and make crates.io a mirror of it that only serves "
+"non-unavailable versions?"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:357
+msgid ""
+"This is still omission from the consumer's point of view, with all the same "
+"downsides around legibility and clear build tool behavior. It has advantages "
+"in comparison to omission in that it preserves an audit log, and that it "
+"makes it possible for researchers to enumerate unavailable versions. But, "
+"writing the `availability` line to the index offers the same benefits."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:362
+msgid ""
+"In exchange, it requires building a second index, which adds a systems "
+"complexity and operator burden. It also makes it possible for Cargo to "
+"access all unavailable bytes with no warnings or guardrails. A future RFC "
+"will suggest a method of accessing unavailable bytes that instead is scoped "
+"to explicitly requested bytes."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:367
+msgid "Why `availability` instead of (further) overloading `yanked`?"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:369
+msgid ""
+"A yanked version remains downloadable and usable through existing lockfiles. "
+"Making `yanked` also mean that the bytes might be unavailable would leave "
+"clients unable to distinguish those cases."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:372
+msgid ""
+"`availability` makes that distinction explicit, so Cargo can reject "
+"unavailable versions even when pinned in a lockfile. Registries also set "
+"`yanked: true` for unavailable versions so older clients avoid them during "
+"new dependency resolutions."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:376
+msgid ""
+"A registry could also adopt a policy of reserving standalone yanks for "
+"author actions and using `availability` for administrator withholding."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:379
+msgid "Other decisions"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:381
+msgid "Why no reason text in the index?"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:383
+msgid ""
+"The reason for withholding, including whether a version may be restored, is "
+"stored registry-side. For crates.io, Cargo links to the affected version's "
+"page for more information. This is a crates.io-specific diagnostic and does "
+"not add a registry metadata field or require another request."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:387
+msgid ""
+"Reason fields such as `availability_reason` and `yanked_reason`, and a "
+"general mechanism for registries to advertise version-page URLs, are "
+"deferred. See Future possibilities: [Better display of reasons for "
+"withholding](#better-display-of-reasons-for-withholding)."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:391
+msgid "Why reject pinned, unavailable, inactive versions during resolution?"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:393
+msgid ""
+"For dependency resolution, unavailable versions are treated as if they do "
+"not exist. This matches the case where the registry deleted the version but "
+"left a tombstone."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:396
+msgid ""
+"Erroring only when the contents of a pinned unavailable version are needed "
+"would leave a confusing mix of behaviors, depending on whether Cargo happens "
+"to download the version, including during feature resolution."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:400
+msgid ""
+"This is the more restrictive option, so it can be relaxed later based on "
+"feedback. The cost is that existing lockfiles can break for unavailable "
+"versions whose contents are never needed. See Drawbacks: [Resolution can "
+"fail for inactive dependencies](#resolution-can-fail-for-inactive-"
+"dependencies)"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:404
+msgid "Why no index protocol bump?"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:406
+msgid ""
+"`v` exists for changes that older Cargo would misinterpret in a way that "
+"causes incorrect behavior. A higher `v` makes it ignore the entry entirely. "
+"Cargo already skips unknown fields."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:409
+msgid ""
+"If `availability` is ignored, Cargo will produce the same build outcome, "
+"just with worse error messages. It still avoids resolving unavailable "
+"versions via the `yanked: true` shim. If it is forced to resolve an "
+"unavailable version via a lockfile, it sees an explanatory error response "
+"from the registry. The main gap is that older Cargo can still use locally "
+"cached bytes for an unavailable version pinned in `Cargo.lock`, despite "
+"`yanked: true`. This is an acceptable risk given that this RFC only makes "
+"security claims around cold cache usage."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:416
+msgid ""
+"The cost of bumping `v` is effectively the same as omission for older "
+"versions of Cargo, which seems strictly worse (\"version not found\" rather "
+"than an explanatory error). The unstabilized experimental `v: 3` also makes "
+"a bump awkward since we do want `availability` to be immediately usable, "
+"before the other v3-gated features stabilize."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:421
+msgid ""
+"Right, but why not use an index protocol bump itself as a way to prevent "
+"access?"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:423
+msgid ""
+"It's true that we could index lines as a version that is not supported by "
+"modern Cargo, so that the resolver avoids them. This fully mitigates even "
+"the case where old Cargo ignores unavailable statuses and tries to resolve "
+"the yanked (from its perspective) line due to a lockfile. And then we could "
+"manipulate the version back down again upon leaving withholding."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:429
+msgid ""
+"But, this option seems pretty painfully hacky and confusing. We ideally "
+"shouldn't be mutating index line protocol versions in place. It overloads "
+"the semantics of versioning to mean something than \"this will cause Cargo "
+"to misbehave\" (which is not true, as previously explained)."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:434
+msgid ""
+"It does not seem worth the added complexity of overloading `v=` to be "
+"mutable, to avoid overloading the (already overloaded) `yanked=true`."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:437
+msgid "Why no end-user-triggered quarantine?"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:439
+msgid ""
+"The `availability` primitive is appropriate for usage by end users via a "
+"yank-like API. But, this brings in further UX and policy questions, registry "
+"web API, and other discussion that is less relevant to the goals of this RFC."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:443
+msgid "It is best deferred to a later proposal."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:445
+msgid "Why not withhold newly published versions by default?"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:447
+msgid ""
+"This RFC operates under the assumption that packages won't be held by "
+"default on publish. Rather, withholding is done after publish or in "
+"extremely suspicious situations."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:450
+msgid ""
+"Support for withholding all crates by default belongs in a different RFC "
+"because it has significant implications on user experience, raises concern "
+"around index and CDN thrash, and generally deserves a full design treatment. "
+"Likely it should be discussed alongside broader refactors to publish "
+"workflows to include user-managed upload staging as distinct from a release "
+"action."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:456
+msgid "Prior art"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:459
+msgid "Withholding across ecosystems"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:461
+msgid ""
+"Across language ecosystems, the most crates.io-like registries (PyPI, npm), "
+"have implemented reversible quarantine, enforced via omission from the "
+"index. Both have seen user pain due to illegibility. PyPI has added "
+"additional markers, and npm plans to."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:465
+msgid ""
+"Other registries have variants of deletions and yanks, but no reversible "
+"quarantine at the core registry level."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:471
+msgid "Rust"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:473
+msgid ""
+"[RFC 3660](https://rust-lang.github.io/rfcs/3660-crates-io-crate-"
+"deletions.html) adds destructive deletes by removing a crate's index file "
+"entirely. It temporarily reserves the crate name upon deletion."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:476
+msgid ""
+"`availability` is a non-destructive counterpart to this, operating on the "
+"per-release rather than per-crate level."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:479
+msgid "PyPI"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:481
+msgid ""
+"PyPI has a similar concept of yanking as Rust, where a release remains "
+"installable when pinned but is otherwise avoided ([PEP 592](https://"
+"peps.python.org/pep-0592/))."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:484
+msgid ""
+"PyPI added admin-set, reversible [project quarantine](https://blog.pypi.org/"
+"posts/2024-12-30-quarantine/) in 2024, enforced by omission from the index. "
+"Yanking was considered and rejected because a yanked release is still "
+"installable. A year later, it retrofitted [project status markers](https://"
+"blog.pypi.org/posts/2025-08-14-project-status-markers/) ([PEP 792](https://"
+"peps.python.org/pep-0792/)) based on community feedback to make the status "
+"legible to installers and mirrors."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:489
+msgid ""
+"Release-level quarantine, [added in 2026](https://github.com/pypi/warehouse/"
+"pull/20062), is also enforced via omission, but with no marker. There are no "
+"recorded legibility complaints for release-level quarantine yet, but it is "
+"also a fairly recent feature."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:493
+msgid "npm"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:495
+msgid ""
+"npm has no yank. `deprecate` is set by authors and informational only "
+"(installs with a warning). Malware is handled by permanent deletion, similar "
+"to crates.io. When every version is gone, the name is held by a [`security-"
+"holder`](https://github.com/npm/security-holder) tombstone. npm's 2016 [left-"
+"pad unpublish](https://blog.npmjs.org/post/141905368000/changes-to-npms-"
+"unpublish-policy) is the classic case of a deleted version breaking "
+"downstream builds (the whole package returns a plain 404). As a result of "
+"this, npm restricted unpublishing rather than making the state legible."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:501
+msgid ""
+"npm holds newly published versions during [publish-time scanning](https://"
+"github.blog/changelog/2026-07-28-npm-publish-time-malware-scanning-and-dual-"
+"use-metadata/) which it enforces through omission of that version from the "
+"index. The [community thread](https://github.com/orgs/community/discussions/"
+"203413) discusses resulting breakage (broken publish scripts and release "
+"trains). npm has said it is prioritizing work to display scanning status "
+"(see its [safer-publishing roadmap](https://github.com/orgs/community/"
+"discussions/208130)). The publish-time failure issues are better prior art "
+"for the coming RFC on publish-time holds, but lessons on legibility apply "
+"here."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:508
+msgid "RubyGems"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:510
+msgid ""
+"[`gem yank`](https://guides.rubygems.org/removing-a-published-gem/) removes "
+"both the index entry and the gem file. The version cannot be re-published. "
+"This is not a reversible state, and RubyGems has no quarantine."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:514
+msgid "Maven Central"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:516
+msgid ""
+"Central artifacts are [immutable and not removed](https://"
+"central.sonatype.org/faq/can-i-change-a-component/) except for malware and "
+"legal takedowns. Removal is destructive."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:519
+msgid ""
+"Instead, Sonatype's paid [Firewall](https://help.sonatype.com/en/firewall-"
+"quarantine.html) offers reversible quarantines via an opt-in proxy. Firewall "
+"doesn't steer resolution. Upon requesting quarantined versions, it \"returns "
+"an error message linking the component details to the requester\". This RFC "
+"returns a similar error but does steer resolution."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:524
+msgid "Go"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:526
+msgid ""
+"Go's [`retract` directive](https://go.dev/ref/mod#go-mod-file-retract) is "
+"author-only and functions similarly to `yanked` (reversible, steers "
+"resolution, still installable)."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:529
+msgid ""
+"Removals are destructive and leave no marker in the index, similar to "
+"crates.io deletes. The proxy protocol does allow a plain-text error body on "
+"404/410, which `go` surfaces, so removed versions can offer explanations."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:535
+msgid "Unresolved questions"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:538
+msgid "To resolve during implementation"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:539
+msgid ""
+"Is `availability` a good field name in the index, or something more generic "
+"like `status`?"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:540
+msgid ""
+"`status` reads more naturally, but it might invite registries to overload it "
+"to indicate statuses where bytes are still available via `dl`, which breaks "
+"the \"unknown means unavailable\" invariant."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:543
+msgid "Exact errors and prose notes, documentation notes, documentation URLs"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:544
+msgid ""
+"Whether crates.io will set mark versions as `availability: available` when "
+"restoring from `availability: unavailable`, or drop the `availability` field "
+"from their index entry"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:546
+msgid ""
+"Whether other registry-hosted derivatives of the crate contents, such as the "
+"source zip used by the crates.io code viewer or the rendered README, follow "
+"`availability`. crates.io should withhold the source zip, since it is a "
+"hosted copy of the contents, and optionally the README depending on the "
+"content."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:550
+msgid "Related problems this RFC leaves open"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:551
+msgid ""
+"An unavailable version can leave dependent packages published but unable to "
+"build. Propagation, linking, or docs.rs re-processing are registry- and "
+"docs.rs-side problems for a future RFC on publish-time holds."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:553
+msgid ""
+"Warm-cache exposure (stale index + cached crate bytes) is pre-existing and "
+"un-addressed here"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:554
+msgid ""
+"Tombstones for author-deleted crates: we could use `unavailable` for this "
+"(and probably should) but that should be a separate RFC since it has other "
+"implications related to author privacy and version reusability."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:557
+msgid ""
+"What to name a crates.io researcher download location (to be discussed in a "
+"subsequent crates.io-side issue/PR)"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:560
+msgid "Future possibilities"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:563
+msgid "`cargo info` support"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:564
+msgid ""
+"`cargo info` shows only candidate versions, meaning not yanked or "
+"unavailable ones. It could show both, with a marker, since the index has "
+"that state."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:567
+msgid "Better display of reasons for withholding"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:568
+msgid ""
+"Reason fields such as `availability_reason` and `yanked_reason` could let "
+"Cargo display explanations without requiring users to visit the registry's "
+"website. They should be designed together."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:570
+msgid "A registry endpoint could also serve machine-readable reasons."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:571
+msgid ""
+"A general mechanism for registries to advertise version-page URLs could "
+"extend the crates.io-specific link to other registries."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:574
+msgid "Publishes against unavailable crates"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:575
+msgid ""
+"If we want to add systems that might hold releases at publish time, we need "
+"a way to avoid breaking release trains, including via separate `cargo "
+"publish` invocations."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:577
+msgid ""
+"A possible solution to this problem would be to reuse Cargo's workspace "
+"publish index overlay machinery to allow a publish invocation to request "
+"that crate paths be included in an overlay."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:579
+msgid "This will come in a subsequent RFC to avoid scope creep."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:581
+msgid "Additional variants like \"quarantined\""
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:582
+msgid ""
+"We might want to indicate that bytes are unavailable via `dl` but are "
+"available via an alternate download location, for instance for forensic "
+"builds."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:584
+msgid ""
+"This deserves its own discussion since it has implications around registry "
+"policy, Cargo handling, and more."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:586
+msgid "Warm cache invalidation enhancements"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:588
+msgid ""
+"The [ongoing Verifiable Mirror Project Goal](https://goals.rust-lang.org/"
+"2026/mirroring.html) will improve the \"stale-cache\" risk story by allowing "
+"invalidation of caches across all crates with a single network call, but it "
+"won't actively refresh its view of the index if all needed metadata is "
+"cached in the local index"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:591
+msgid ""
+"Another option would be a knob to actively refresh the index, which might be "
+"enabled by default based on an environment variable like `CI=true`"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:593
+msgid ""
+"This is scoped out of this design and probably belongs in the Verifiable "
+"Mirror goal, since the shift to a single network call is what makes this "
+"viable in the first place"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:596
+msgid "Script to probe for unavailable crates in cache"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:598
+msgid ""
+"In the recent `arrayref` supply chain attack, security responders scrambled "
+"to publish a script that could be used to check for impact, in the form of "
+"looking for impacted versions in the local Cargo cache."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:600
+msgid ""
+"We could offer an \"evergreen\" script that checks for the presence of any "
+"unavailable versions in cache."
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:601
+msgid ""
+"This might be undermined by cache eviction, depending on its implementation "
+"(though presumably we could also add user-facing warnings on cache eviction, "
+"or instead move bytes to a special area of the cache that the script still "
+"looks for, but Cargo doesn't use by default)"
+msgstr ""
+
+#: src/4016-registry-crate-unavailability.md:604
+msgid ""
+"This partitioning of the cache will anyway be discussed in a subsequent RFC, "
+"when we need to start fetching certain unavailable bytes for release trains."
+msgstr ""
